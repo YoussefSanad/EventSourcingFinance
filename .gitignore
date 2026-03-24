@@ -1,0 +1,38 @@
+# Binaries
+*.exe
+*.dll
+*.so
+*.dylib
+dist/
+
+# Go build artifacts
+*.test
+*.out
+vendor/
+
+# Infrastructure
+infrastructure/node_modules/
+infrastructure/dist/
+infrastructure/cdk.out/
+
+# Environment & secrets
+.env
+.env.*
+*.pem
+*.key
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Local dev & notes
+.claude/
+plan.md
+learnings/
+infrastructure/go.mod
