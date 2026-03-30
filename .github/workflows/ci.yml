@@ -56,4 +56,4 @@ jobs:
         working-directory: infrastructure
         env:
           DEPLOY_ENV: staging
-        run: npx cdk synth
+        run: ./node_modules/.bin/cdk synth
