@@ -53,4 +53,4 @@ jobs:
         working-directory: infrastructure
         env:
           DEPLOY_ENV: staging
-        run: npx cdk deploy --all --require-approval never
+        run: ./node_modules/.bin/cdk deploy --all --require-approval never
