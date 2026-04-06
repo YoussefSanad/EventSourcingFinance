@@ -58,8 +58,16 @@ build-lambda:
 build-lambda-projector:
 	GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -tags lambda.norpc -o dist/lambda/projector/bootstrap ./cmd/lambda/projector
 
+# Build Onboarding Lambda for AWS (ARM64 Linux)
+build-lambda-onboarding:
+	GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -tags lambda.norpc -o dist/lambda/onboarding/bootstrap ./cmd/lambda/onboarding
+
+# Build Verify Lambda for AWS (ARM64 Linux)
+build-lambda-verify:
+	GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -tags lambda.norpc -o dist/lambda/verify/bootstrap ./cmd/lambda/verify
+
 # Build all Lambdas
-build-lambdas: build-lambda build-lambda-projector
+build-lambdas: build-lambda build-lambda-projector build-lambda-onboarding build-lambda-verify
 
 # Build Lambda for local testing (native architecture)
 build-lambda-local:

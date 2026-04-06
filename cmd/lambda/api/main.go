@@ -8,7 +8,9 @@ import (
 	"github.com/aws/aws-lambda-go/lambda"
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb"
+	"github.com/aws/aws-sdk-go-v2/service/sfn"
 
+	"github.com/YoussefSanad/eventsourcingfinance/cmd/lambda/api/handlers"
 	"github.com/YoussefSanad/eventsourcingfinance/internal/application"
 	dynamodbstore "github.com/YoussefSanad/eventsourcingfinance/internal/infrastructure/dynamodb"
 )
@@ -44,7 +46,12 @@ func init() {
 	// Initialize account repository for projections (read model)
 	accountRepo := dynamodbstore.NewAccountRepository(client, accountsTable)
 
-	handler = NewHandler(accountService, transferService, accountRepo)
+	// Initialize Step Functions client for onboarding workflow
+	sfnClient := sfn.NewFromConfig(cfg)
+	stateMachineArn := os.Getenv("ONBOARDING_STATE_MACHINE_ARN")
+	onboardingHandler := handlers.NewOnboardingHandler(sfnClient, stateMachineArn)
+
+	handler = NewHandler(accountService, transferService, accountRepo, onboardingHandler)
 }
 
 func main() {

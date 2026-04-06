@@ -3,6 +3,7 @@ import * as lambda from 'aws-cdk-lib/aws-lambda';
 import * as apigateway from 'aws-cdk-lib/aws-apigateway';
 import * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
 import * as logs from 'aws-cdk-lib/aws-logs';
+import * as iam from 'aws-cdk-lib/aws-iam';
 import { Construct } from 'constructs';
 import * as path from 'path';
 
@@ -10,6 +11,8 @@ interface ApiStackProps extends cdk.StackProps {
   eventStoreTable: dynamodb.ITable;
   accountsTable: dynamodb.ITable;
   environment: 'staging' | 'production';
+  onboardingStateMachineArn: string;
+  verifyLambda: lambda.IFunction;
 }
 
 /**
@@ -51,6 +54,7 @@ export class ApiStack extends cdk.Stack {
       environment: {
         EVENT_STORE_TABLE: props.eventStoreTable.tableName,
         ACCOUNTS_TABLE: props.accountsTable.tableName,
+        ONBOARDING_STATE_MACHINE_ARN: props.onboardingStateMachineArn,
       },
       logGroup: logGroup,
     });
@@ -60,6 +64,12 @@ export class ApiStack extends cdk.Stack {
 
     // Grant Lambda permissions to read accounts projection
     props.accountsTable.grantReadData(apiHandler);
+
+    // Grant Lambda permission to start the onboarding Step Functions execution
+    apiHandler.addToRolePolicy(new iam.PolicyStatement({
+      actions: ['states:StartExecution'],
+      resources: [props.onboardingStateMachineArn],
+    }));
 
     // API Gateway REST API
     const api = new apigateway.RestApi(this, 'AccountApi', {
@@ -103,6 +113,15 @@ export class ApiStack extends cdk.Stack {
     // GET /accounts/{id}/balance - Fast eventually consistent read
     const balance = accountById.addResource('balance');
     balance.addMethod('GET', lambdaIntegration);
+
+    // POST /onboarding - Start user onboarding workflow
+    const onboarding = api.root.addResource('onboarding');
+    onboarding.addMethod('POST', lambdaIntegration);
+
+    // GET /verify - Email verification link handler (verify Lambda)
+    const verifyIntegration = new apigateway.LambdaIntegration(props.verifyLambda, { proxy: true });
+    const verify = api.root.addResource('verify');
+    verify.addMethod('GET', verifyIntegration);
 
     // Transfer routes
     // POST /transfers

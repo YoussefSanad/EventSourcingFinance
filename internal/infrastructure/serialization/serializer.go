@@ -9,6 +9,7 @@ import (
 	"github.com/YoussefSanad/eventsourcingfinance/internal/domain/account"
 	"github.com/YoussefSanad/eventsourcingfinance/internal/domain/shared"
 	"github.com/YoussefSanad/eventsourcingfinance/internal/domain/transfer"
+	"github.com/YoussefSanad/eventsourcingfinance/internal/domain/user"
 )
 
 // ErrUnknownEventType is returned when trying to deserialize an unknown event type.
@@ -27,13 +28,19 @@ func NewEventSerializer() *EventSerializer {
 			"AccountCreated":  func() interface{} { return &accountCreatedDTO{} },
 			"AccountCredited": func() interface{} { return &accountCreditedDTO{} },
 			"AccountDebited":  func() interface{} { return &accountDebitedDTO{} },
+			// User events
+			"UserRegistered":          func() interface{} { return &userRegisteredDTO{} },
+			"VerificationEmailSent":   func() interface{} { return &verificationEmailSentDTO{} },
+			"UserEmailVerified":       func() interface{} { return &userEmailVerifiedDTO{} },
+			"UserVerificationExpired": func() interface{} { return &userVerificationExpiredDTO{} },
+			"UserActivated":           func() interface{} { return &userActivatedDTO{} },
 			// Transfer events
-			"TransferInitiated":           func() interface{} { return &transferInitiatedDTO{} },
-			"SourceAccountDebited":        func() interface{} { return &sourceAccountDebitedDTO{} },
-			"DestinationAccountCredited":  func() interface{} { return &destinationAccountCreditedDTO{} },
-			"TransferCompleted":           func() interface{} { return &transferCompletedDTO{} },
-			"TransferFailed":              func() interface{} { return &transferFailedDTO{} },
-			"TransferCompensated":         func() interface{} { return &transferCompensatedDTO{} },
+			"TransferInitiated":          func() interface{} { return &transferInitiatedDTO{} },
+			"SourceAccountDebited":       func() interface{} { return &sourceAccountDebitedDTO{} },
+			"DestinationAccountCredited": func() interface{} { return &destinationAccountCreditedDTO{} },
+			"TransferCompleted":          func() interface{} { return &transferCompletedDTO{} },
+			"TransferFailed":             func() interface{} { return &transferFailedDTO{} },
+			"TransferCompensated":        func() interface{} { return &transferCompensatedDTO{} },
 		},
 	}
 }
@@ -50,6 +57,17 @@ func (s *EventSerializer) Serialize(event interface{}) ([]byte, error) {
 		dto = toAccountCreditedDTO(e)
 	case account.AccountDebited:
 		dto = toAccountDebitedDTO(e)
+	// User events
+	case user.UserRegistered:
+		dto = toUserRegisteredDTO(e)
+	case user.VerificationEmailSent:
+		dto = toVerificationEmailSentDTO(e)
+	case user.UserEmailVerified:
+		dto = toUserEmailVerifiedDTO(e)
+	case user.UserVerificationExpired:
+		dto = toUserVerificationExpiredDTO(e)
+	case user.UserActivated:
+		dto = toUserActivatedDTO(e)
 	// Transfer events
 	case transfer.TransferInitiated:
 		dto = toTransferInitiatedDTO(e)
@@ -91,6 +109,17 @@ func (s *EventSerializer) Deserialize(data []byte, eventType string) (interface{
 		return fromAccountCreditedDTO(dto.(*accountCreditedDTO)), nil
 	case "AccountDebited":
 		return fromAccountDebitedDTO(dto.(*accountDebitedDTO)), nil
+	// User events
+	case "UserRegistered":
+		return fromUserRegisteredDTO(dto.(*userRegisteredDTO)), nil
+	case "VerificationEmailSent":
+		return fromVerificationEmailSentDTO(dto.(*verificationEmailSentDTO)), nil
+	case "UserEmailVerified":
+		return fromUserEmailVerifiedDTO(dto.(*userEmailVerifiedDTO)), nil
+	case "UserVerificationExpired":
+		return fromUserVerificationExpiredDTO(dto.(*userVerificationExpiredDTO)), nil
+	case "UserActivated":
+		return fromUserActivatedDTO(dto.(*userActivatedDTO)), nil
 	// Transfer events
 	case "TransferInitiated":
 		return fromTransferInitiatedDTO(dto.(*transferInitiatedDTO)), nil
@@ -399,4 +428,112 @@ func fromTransferCompensatedDTO(dto *transferCompensatedDTO) transfer.TransferCo
 		dto.CompensationTxID,
 		dto.OccurredAt,
 	)
+}
+
+// --- User Event DTOs ---
+
+type userRegisteredDTO struct {
+	EventID    string    `json:"event_id"`
+	UserID     string    `json:"user_id"`
+	Email      string    `json:"email"`
+	Name       string    `json:"name"`
+	OccurredAt time.Time `json:"occurred_at"`
+}
+
+func toUserRegisteredDTO(e user.UserRegistered) userRegisteredDTO {
+	return userRegisteredDTO{
+		EventID:    e.EventID(),
+		UserID:     e.AggregateID(),
+		Email:      e.Email(),
+		Name:       e.Name(),
+		OccurredAt: e.OccurredAt(),
+	}
+}
+
+func fromUserRegisteredDTO(dto *userRegisteredDTO) user.UserRegistered {
+	return user.NewUserRegisteredFromData(dto.EventID, dto.UserID, dto.Email, dto.Name, dto.OccurredAt)
+}
+
+type verificationEmailSentDTO struct {
+	EventID    string    `json:"event_id"`
+	UserID     string    `json:"user_id"`
+	Email      string    `json:"email"`
+	ExpiresAt  time.Time `json:"expires_at"`
+	OccurredAt time.Time `json:"occurred_at"`
+}
+
+func toVerificationEmailSentDTO(e user.VerificationEmailSent) verificationEmailSentDTO {
+	return verificationEmailSentDTO{
+		EventID:    e.EventID(),
+		UserID:     e.AggregateID(),
+		Email:      e.Email(),
+		ExpiresAt:  e.ExpiresAt(),
+		OccurredAt: e.OccurredAt(),
+	}
+}
+
+func fromVerificationEmailSentDTO(dto *verificationEmailSentDTO) user.VerificationEmailSent {
+	return user.NewVerificationEmailSentFromData(dto.EventID, dto.UserID, dto.Email, dto.ExpiresAt, dto.OccurredAt)
+}
+
+type userEmailVerifiedDTO struct {
+	EventID    string    `json:"event_id"`
+	UserID     string    `json:"user_id"`
+	VerifiedAt time.Time `json:"verified_at"`
+	OccurredAt time.Time `json:"occurred_at"`
+}
+
+func toUserEmailVerifiedDTO(e user.UserEmailVerified) userEmailVerifiedDTO {
+	return userEmailVerifiedDTO{
+		EventID:    e.EventID(),
+		UserID:     e.AggregateID(),
+		VerifiedAt: e.VerifiedAt(),
+		OccurredAt: e.OccurredAt(),
+	}
+}
+
+func fromUserEmailVerifiedDTO(dto *userEmailVerifiedDTO) user.UserEmailVerified {
+	return user.NewUserEmailVerifiedFromData(dto.EventID, dto.UserID, dto.VerifiedAt, dto.OccurredAt)
+}
+
+type userVerificationExpiredDTO struct {
+	EventID    string    `json:"event_id"`
+	UserID     string    `json:"user_id"`
+	ExpiredAt  time.Time `json:"expired_at"`
+	OccurredAt time.Time `json:"occurred_at"`
+}
+
+func toUserVerificationExpiredDTO(e user.UserVerificationExpired) userVerificationExpiredDTO {
+	return userVerificationExpiredDTO{
+		EventID:    e.EventID(),
+		UserID:     e.AggregateID(),
+		ExpiredAt:  e.ExpiredAt(),
+		OccurredAt: e.OccurredAt(),
+	}
+}
+
+func fromUserVerificationExpiredDTO(dto *userVerificationExpiredDTO) user.UserVerificationExpired {
+	return user.NewUserVerificationExpiredFromData(dto.EventID, dto.UserID, dto.ExpiredAt, dto.OccurredAt)
+}
+
+type userActivatedDTO struct {
+	EventID     string    `json:"event_id"`
+	UserID      string    `json:"user_id"`
+	AccountID   string    `json:"account_id"`
+	ActivatedAt time.Time `json:"activated_at"`
+	OccurredAt  time.Time `json:"occurred_at"`
+}
+
+func toUserActivatedDTO(e user.UserActivated) userActivatedDTO {
+	return userActivatedDTO{
+		EventID:     e.EventID(),
+		UserID:      e.AggregateID(),
+		AccountID:   e.AccountID(),
+		ActivatedAt: e.ActivatedAt(),
+		OccurredAt:  e.OccurredAt(),
+	}
+}
+
+func fromUserActivatedDTO(dto *userActivatedDTO) user.UserActivated {
+	return user.NewUserActivatedFromData(dto.EventID, dto.UserID, dto.AccountID, dto.ActivatedAt, dto.OccurredAt)
 }
