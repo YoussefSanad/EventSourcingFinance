@@ -15,15 +15,22 @@ import (
 
 // Handler routes API Gateway requests to the appropriate handler.
 type Handler struct {
-	accounts  *handlers.AccountHandler
-	transfers *handlers.TransferHandler
+	accounts   *handlers.AccountHandler
+	transfers  *handlers.TransferHandler
+	onboarding *handlers.OnboardingHandler
 }
 
 // NewHandler creates a new Handler with the given services.
-func NewHandler(accountService *application.AccountService, transferService *application.TransferService, accountRepo projections.AccountRepository) *Handler {
+func NewHandler(
+	accountService *application.AccountService,
+	transferService *application.TransferService,
+	accountRepo projections.AccountRepository,
+	onboardingHandler *handlers.OnboardingHandler,
+) *Handler {
 	return &Handler{
-		accounts:  handlers.NewAccountHandler(accountService, accountRepo),
-		transfers: handlers.NewTransferHandler(transferService),
+		accounts:   handlers.NewAccountHandler(accountService, accountRepo),
+		transfers:  handlers.NewTransferHandler(transferService),
+		onboarding: onboardingHandler,
 	}
 }
 
@@ -71,6 +78,11 @@ func (h *Handler) Handle(ctx context.Context, req events.APIGatewayProxyRequest)
 		if method == "GET" && !strings.Contains(path[len("/transfers/"):], "/") {
 			return h.transfers.GetTransfer(ctx, req)
 		}
+	}
+
+	// POST /onboarding - Start user onboarding
+	if path == "/onboarding" && method == "POST" {
+		return h.onboarding.StartOnboarding(ctx, req)
 	}
 
 	// 404 for unknown routes

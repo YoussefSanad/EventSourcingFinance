@@ -5,6 +5,7 @@ import { EventStoreStack } from '../lib/eventstore-stack';
 import { ApiStack } from '../lib/api-stack';
 import { ProjectionsStack } from '../lib/projections-stack';
 import { GithubOidcStack } from '../lib/github-oidc-stack';
+import { OnboardingStack } from '../lib/onboarding-stack';
 
 const app = new cdk.App();
 
@@ -39,10 +40,21 @@ const projectionsStack = new ProjectionsStack(app, `EventSourcingFinance-${deplo
   eventStoreTable: eventStoreStack.eventStoreTable,
 });
 
+const onboardingStack = new OnboardingStack(app, `EventSourcingFinance-${deployEnv}-Onboarding`, {
+  env,
+  environment: deployEnv,
+  description: `Event Sourcing Finance - User Onboarding (${deployEnv})`,
+  eventStoreTable: eventStoreStack.eventStoreTable,
+  fromEmail: process.env.FROM_EMAIL ?? '',
+  verifyBaseUrl: process.env.VERIFY_BASE_URL ?? '',
+});
+
 new ApiStack(app, `EventSourcingFinance-${deployEnv}-Api`, {
   env,
   environment: deployEnv,
   description: `Event Sourcing Finance - REST API (${deployEnv})`,
   eventStoreTable: eventStoreStack.eventStoreTable,
   accountsTable: projectionsStack.accountsTable,
+  onboardingStateMachineArn: onboardingStack.stateMachineArn,
+  verifyLambda: onboardingStack.verifyLambda,
 });
